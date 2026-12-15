@@ -25,7 +25,7 @@ mypy
 pytest
 ```
 
-All of these run in CI, with the tests on Linux, Windows and macOS.
+All of these run in CI, with the tests on Linux and Windows.
 
 ## Adding or changing a check
 

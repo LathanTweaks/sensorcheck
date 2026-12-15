@@ -112,11 +112,11 @@ before you post it.
 
 | Area | Status |
 |---|---|
-| Parser, checks and CLI: 73 tests on Python 3.10–3.13 (Linux) | VERIFIED |
+| Parser, checks and CLI: 73 tests on Python 3.10–3.13, Linux and Windows | VERIFIED in CI |
 | Synthetic logs in HWiNFO's layout: Windows-1252, footer rows, crossing midnight | VERIFIED |
 | Two real HWiNFO logs from public repositories (Intel desktop and laptop) | PARTIALLY VERIFIED: checked by hand, which led to two fixes; not added to the tests because those files have no license |
 | A log written by HWiNFO today, including the footer rows | UNVERIFIED |
-| Windows and macOS | UNVERIFIED until CI runs on them |
+| macOS | UNVERIFIED (not in CI) |
 | AMD and Intel GPU label variants | UNVERIFIED |
 
 If SensorCheck misreads your log, please open an issue with the output of
