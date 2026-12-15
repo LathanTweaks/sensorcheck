@@ -1,0 +1,26 @@
+name: Bug report
+description: SensorCheck misread a log, gave a wrong result, or crashed
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did SensorCheck report, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: sensors
+    attributes:
+      label: Output of `sensorcheck sensors log.csv`
+      description: This lists the sensor names in your log. Remove anything you consider private.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: SensorCheck version, HWiNFO version and OS
+      placeholder: sensorcheck 0.1.0, HWiNFO 8.x, Windows 11, Python 3.12
+    validations:
+      required: true
