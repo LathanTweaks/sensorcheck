@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Report clock-drop duration without treating idle samples, missing readings,
+  or logging pauses as continuous drops.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added

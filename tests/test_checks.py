@@ -135,6 +135,22 @@ def test_clock_drops_under_load() -> None:
     assert "No throttling or power flag" in finding.detail
 
 
+@pytest.mark.parametrize("interruption", ["idle", "missing", "logging pause"])
+def test_clock_drop_duration_does_not_bridge_interruption(interruption: str) -> None:
+    clocks = [2600.0] * 40
+    load = [99.0] * 40
+    clocks[10] = clocks[11 if interruption == "logging pause" else 12] = 2000.0
+    if interruption == "idle":
+        load[11] = 5.0
+    log = _clock_log(clocks, load)
+    if interruption == "missing":
+        log.columns[0].values[11] = None
+    elif interruption == "logging pause":
+        log.times[11:] = [t + 600 for t in log.times[11:]]
+    finding = one(checks.run(log), "gpu-clock-drops")
+    assert "for up to 1 s at a time" in finding.detail
+
+
 def test_clock_drops_only_count_loaded_samples() -> None:
     clocks = [2600.0] * 80 + [300.0] * 20
     load = [99.0] * 80 + [5.0] * 20

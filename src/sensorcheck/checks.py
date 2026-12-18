@@ -419,18 +419,30 @@ def check_clock_drops(log: Log, limits: Limits) -> list[Finding]:
 
 
 def _longest_run(log: Log, loaded: list[int], dropped: set[int]) -> float:
+    interval = _interval(log)
+    gap_limit = _gap_limit(interval)
     longest = 0.0
     start: int | None = None
     previous: int | None = None
     for i in loaded:
-        if i in dropped:
-            if start is None:
-                start = i
-            previous = i
-            longest = max(longest, log.times[previous] - log.times[start] + _interval(log))
-        else:
-            start = None
+        if i not in dropped:
+            start = previous = None
+            continue
+        # Skipped rows are not evidence that the clock stayed low.
+        if (
+            start is None
+            or previous is None
+            or i != previous + 1
+            or not 0 <= log.times[i] - log.times[previous] <= gap_limit
+        ):
+            start = i
+        longest = max(longest, log.times[i] - log.times[start] + interval)
+        previous = i
     return longest
+
+
+def _gap_limit(interval: float) -> float:
+    return max(5.0, 5 * interval)
 
 
 def _interval(log: Log) -> float:
@@ -502,7 +514,7 @@ def check_log(log: Log, limits: Limits) -> list[Finding]:
                 "Problems from heat build up over minutes. Log for at least 10 minutes under load.",
             )
         )
-    gap_limit = max(5.0, 5 * interval)
+    gap_limit = _gap_limit(interval)
     gaps = [(b - a, i) for i, (a, b) in enumerate(pairwise(log.times)) if b - a > gap_limit]
     if gaps:
         biggest, index = max(gaps)
