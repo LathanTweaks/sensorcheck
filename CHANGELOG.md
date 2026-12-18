@@ -10,6 +10,8 @@ All notable changes to this project are listed here. The format follows
 
 - Report clock-drop duration without treating idle samples, missing readings,
   or logging pauses as continuous drops.
+- Write one valid JSON array for a batch of logs; keep the existing JSON object
+  for single-log commands.
 
 ## [0.1.0] - 2026-12-15
 

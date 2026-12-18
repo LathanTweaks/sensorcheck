@@ -47,6 +47,33 @@ def test_check_json(fixtures: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert {"check", "status", "title", "detail", "columns"} <= set(data["findings"][0])
 
 
+@pytest.mark.parametrize(("fail_on", "exit_code"), [("fail", 1), ("never", 0)])
+def test_batch_json_is_one_document_in_input_order(
+    fixtures: Path, capsys: pytest.CaptureFixture[str], fail_on: str, exit_code: int
+) -> None:
+    paths = [str(fixtures / "desktop-healthy.csv"), str(fixtures / "laptop-throttling.csv")]
+    assert main(["check", "--json", "--fail-on", fail_on, *paths]) == exit_code
+    output = capsys.readouterr()
+    assert output.err == ""
+    reports = json.loads(output.out)
+    assert isinstance(reports, list)
+    assert [report["file"] for report in reports] == paths
+    assert [report["verdict"] for report in reports] == ["pass", "fail"]
+    for path, report in zip(paths, reports, strict=True):
+        main(["check", "--json", path])
+        assert json.loads(capsys.readouterr().out) == report
+
+
+def test_batch_json_input_error_does_not_print_partial_report(
+    fixtures: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    paths = [str(fixtures / "desktop-healthy.csv"), str(tmp_path / "missing.csv")]
+    assert main(["check", "--json", *paths]) == 2
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert "missing.csv" in output.err
+
+
 def test_check_markdown(fixtures: Path, capsys: pytest.CaptureFixture[str]) -> None:
     main(["check", "--markdown", str(fixtures / "laptop-throttling.csv")])
     out = capsys.readouterr().out

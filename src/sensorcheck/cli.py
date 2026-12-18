@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from . import __version__, checks, hwinfo
 from .checks import STATUSES, Limits
-from .report import json_report, markdown_report, text_report
+from .report import json_reports, markdown_report, text_report
 
 EXIT_OK, EXIT_FAILED, EXIT_ERROR = 0, 1, 2
 
@@ -36,7 +36,7 @@ def _parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="check one or more logs")
     check.add_argument("logs", nargs="+", help="HWiNFO CSV log files")
     fmt = check.add_mutually_exclusive_group()
-    fmt.add_argument("--json", action="store_true", help="print JSON")
+    fmt.add_argument("--json", action="store_true", help="print JSON (an array for multiple logs)")
     fmt.add_argument("--markdown", action="store_true", help="print Markdown, ready to paste in a forum")
     check.add_argument(
         "--fail-on",
@@ -88,13 +88,11 @@ def _limits(args: argparse.Namespace) -> Limits:
 def _check(args: argparse.Namespace) -> int:
     limits = _limits(args)
     reports = [checks.run(hwinfo.read(path), limits) for path in args.logs]
-    for i, report in enumerate(reports):
-        if args.json:
-            sys.stdout.write(json_report(report))
-        elif args.markdown:
-            sys.stdout.write(("\n" if i else "") + markdown_report(report))
-        else:
-            sys.stdout.write(("\n" if i else "") + text_report(report))
+    if args.json:
+        sys.stdout.write(json_reports(reports))
+    else:
+        render = markdown_report if args.markdown else text_report
+        sys.stdout.write("\n".join(render(report) for report in reports))
     if args.fail_on == "never":
         return EXIT_OK
     threshold = STATUSES.index(args.fail_on)

@@ -70,10 +70,16 @@ pipx install git+https://github.com/LathanTweaks/sensorcheck
 ```bash
 sensorcheck check log.csv                    # plain text
 sensorcheck check --markdown log.csv         # a table to paste into a forum or Discord
-sensorcheck check --json log.csv             # for scripts
+sensorcheck check --json log.csv             # one JSON report object
 sensorcheck check before.csv after.csv       # several logs at once
+sensorcheck check --json before.csv after.csv > reports.json
 sensorcheck sensors log.csv                  # list the sensors and which checks used them
 ```
+
+With several input files, `--json` writes one JSON array in input order. Each
+item has the same fields as a single-log report. The exit code still reflects the
+worst verdict, so a script can read the output even if the command exits with 1.
+An unreadable input exits with 2 and produces no partial JSON.
 
 Change the temperature levels (warn, fail) and the load rules when your hardware
 differs from the defaults:
