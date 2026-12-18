@@ -55,9 +55,9 @@ def markdown_report(report: Report) -> str:
     return "\n".join(lines) + "\n"
 
 
-def json_report(report: Report) -> str:
+def _json_data(report: Report) -> dict[str, object]:
     log = report.log
-    data = {
+    return {
         "tool": "sensorcheck",
         "version": __version__,
         "file": log.path,
@@ -76,4 +76,12 @@ def json_report(report: Report) -> str:
             for f in _ordered(report)
         ],
     }
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def json_report(report: Report) -> str:
+    return json_reports([report])
+
+
+def json_reports(reports: list[Report]) -> str:
+    items = [_json_data(report) for report in reports]
+    return json.dumps(items[0] if len(items) == 1 else items, indent=2, ensure_ascii=False) + "\n"
