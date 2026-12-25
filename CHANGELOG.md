@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Optional Tkinter desktop app with local analysis, findings and safe report exports.
+
 ### Fixed
 
 - Report clock-drop duration without treating idle samples, missing readings,

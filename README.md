@@ -65,6 +65,19 @@ pipx install git+https://github.com/LathanTweaks/sensorcheck
    test. Ten minutes or more is best, because heat builds up slowly.
 4. Click the button again to stop logging.
 
+## Desktop app (no command line needed after setup)
+
+With Python + Tk installed, double-click **SensorCheck.pyw** in a downloaded
+checkout on Windows. After installing the package, the desktop entry point is
+**sensorcheck-gui** (or launch with `python -m sensorcheck.gui`). On Linux, install
+your distribution's Tkinter package if it is not already available.
+
+Choose your HWiNFO CSV with **Browse**, review the color-coded findings, and copy or
+save a Text, Markdown, or JSON report. The interface remains responsive during
+analysis and keeps the log unchanged. It will not replace an existing report file.
+The desktop uses the same default checks as the CLI. Custom thresholds and batch
+analysis remain available in the CLI.
+
 ## Use
 
 ```bash
