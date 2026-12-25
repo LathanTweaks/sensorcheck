@@ -31,8 +31,9 @@ def test_healthy_and_bad_log(tmp_path):
         analyze_log(str(tmp_path / "missing.csv"))
 
 
-def test_desktop_widgets_if_display_available():
+def test_desktop_widgets_if_display_available(monkeypatch):
     import time
+    from threading import Event
 
     tk = pytest.importorskip("tkinter")
     from sensorcheck.gui import Desktop
@@ -52,5 +53,40 @@ def test_desktop_widgets_if_display_available():
         assert app.report is not None
         assert "FAIL" in app.summary.get()
         assert "Problems found" in app.output.get("1.0", "end")
+        assert str(app.save.cget("state")) == "normal"
+        # Editing a path removes the old result and disables both export actions.
+        app.path.set(str(FIXTURES / "desktop-healthy.csv"))
+        assert app.report is None
+        assert app.output.get("1.0", "end").strip() == ""
+        assert str(app.save.cget("state")) == "disabled"
+        assert str(app.copy.cget("state")) == "disabled"
+
+        # Simulate a queued result from an old request completing after a path edit.
+        gate = Event()
+
+        def slow_analysis(path):
+            gate.wait(timeout=5)
+            return analyze_log(path)
+
+        monkeypatch.setattr("sensorcheck.gui.analyze_log", slow_analysis)
+        app.start()
+        app.path.set(str(FIXTURES / "laptop-throttling.csv"))
+        gate.set()
+        deadline = time.monotonic() + 10
+        while app.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.02)
+        assert not app.busy
+        assert app.report is None
+        assert str(app.save.cget("state")) == "disabled"
+        # A subsequent fresh request still completes and enables export.
+        app.start()
+        deadline = time.monotonic() + 10
+        while app.busy and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.02)
+        assert app.report is not None
+        assert app.report.verdict == "fail"
+        assert str(app.save.cget("state")) == "normal"
     finally:
         root.destroy()

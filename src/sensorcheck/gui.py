@@ -51,7 +51,9 @@ class Desktop:
         self.root.geometry("850x660")
         self.root.minsize(620, 470)
         self.report: Report | None = None
-        self.results: Queue[Report | Exception] = Queue()
+        self.results: Queue[tuple[int, Report | Exception]] = Queue()
+        self.generation = 0
+        self.busy = False
         self.path = tk.StringVar(value=initial_path)
         self.status = tk.StringVar(value="Choose an HWiNFO CSV log to begin.")
         self.summary = tk.StringVar(value="No log analyzed")
@@ -119,6 +121,16 @@ class Desktop:
         ).grid(row=8, column=0, sticky="w", pady=(8, 0))
         self.entry.focus_set()
         self.entry.bind("<Return>", lambda _event: self.start())
+        self.path.trace_add("write", self.invalidate)
+
+    def invalidate(self, *_: str) -> None:
+        """A report is only valid for the inputs used to create it."""
+        self.generation += 1
+        self.report = None
+        self.summary.set("No log analyzed")
+        self.status.set("Log changed. Analyze the selected file to see results.")
+        self._display("")
+        self._controls(not self.busy)
 
     def choose(self) -> None:
         from tkinter import filedialog
@@ -131,6 +143,7 @@ class Desktop:
             self.start()
 
     def _controls(self, enabled: bool) -> None:
+        self.busy = not enabled
         state = "normal" if enabled else "disabled"
         for widget in (self.entry, self.browse, self.analyze):
             widget.configure(state=state)
@@ -147,11 +160,13 @@ class Desktop:
 
     def start(self) -> None:
         path = self.path.get().strip()
-        if str(self.analyze.cget("state")) == "disabled":
+        if self.busy:
             return
         if not path:
             self.status.set("Choose a CSV log first.")
             return
+        self.generation += 1
+        generation = self.generation
         self.report = None
         self.summary.set("Analyzing…")
         self.status.set("Reading the log locally. Larger recordings may take a moment.")
@@ -160,18 +175,21 @@ class Desktop:
 
         def worker() -> None:
             try:
-                self.results.put(analyze_log(path))
+                self.results.put((generation, analyze_log(path)))
             except Exception as exc:
-                self.results.put(exc)
+                self.results.put((generation, exc))
 
         Thread(target=worker, daemon=True).start()
         self.root.after(75, self.poll)
 
     def poll(self) -> None:
         try:
-            result = self.results.get_nowait()
+            generation, result = self.results.get_nowait()
         except Empty:
             self.root.after(75, self.poll)
+            return
+        if generation != self.generation:
+            self._controls(True)
             return
         if isinstance(result, Exception):
             self.summary.set("Could not read the log")
@@ -195,12 +213,13 @@ class Desktop:
 
         if self.report is None:
             return
+        generation = self.generation
         fmt = self.format.get()
         ext = {"Text": ".txt", "Markdown": ".md", "JSON": ".json"}[fmt]
         target = filedialog.asksaveasfilename(
             parent=self.root, title="Save a new report", defaultextension=ext, initialfile="sensorcheck" + ext
         )
-        if target:
+        if target and generation == self.generation and self.report is not None:
             try:
                 save_report(self.report, target, fmt)
                 self.status.set("Report saved.")
