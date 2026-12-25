@@ -85,8 +85,15 @@ class Desktop:
         content.grid(row=6, column=0, sticky="nsew")
         content.rowconfigure(0, weight=1)
         content.columnconfigure(0, weight=1)
-        self.output = tk.Text(content, wrap="word", padx=12, pady=12, relief="flat",
-                              font=("TkDefaultFont", 11), state="disabled")
+        self.output = tk.Text(
+            content,
+            wrap="word",
+            padx=12,
+            pady=12,
+            relief="flat",
+            font=("TkDefaultFont", 11),
+            state="disabled",
+        )
         self.output.grid(row=0, column=0, sticky="nsew")
         scroll = ttk.Scrollbar(content, orient="vertical", command=self.output.yview)
         scroll.grid(row=0, column=1, sticky="ns")
@@ -98,22 +105,27 @@ class Desktop:
         toolbar = ttk.Frame(frame)
         toolbar.grid(row=7, column=0, sticky="ew", pady=(12, 0))
         ttk.Label(toolbar, text="Export as").pack(side="left", padx=(0, 6))
-        ttk.Combobox(toolbar, textvariable=self.format, state="readonly", width=12,
-                     values=("Text", "Markdown", "JSON")).pack(side="left")
+        ttk.Combobox(
+            toolbar, textvariable=self.format, state="readonly", width=12, values=("Text", "Markdown", "JSON")
+        ).pack(side="left")
         self.copy = ttk.Button(toolbar, text="Copy report", command=self.copy_report, state="disabled")
         self.copy.pack(side="left", padx=6)
         self.save = ttk.Button(toolbar, text="Save report…", command=self.save_file, state="disabled")
         self.save.pack(side="left")
-        ttk.Label(frame, text="Local analysis only. Reports may include hardware names and file paths.",
-                  wraplength=560).grid(row=8, column=0, sticky="w", pady=(8, 0))
+        ttk.Label(
+            frame,
+            text="Local analysis only. Reports may include hardware names and file paths.",
+            wraplength=560,
+        ).grid(row=8, column=0, sticky="w", pady=(8, 0))
         self.entry.focus_set()
         self.entry.bind("<Return>", lambda _event: self.start())
 
     def choose(self) -> None:
         from tkinter import filedialog
 
-        selected = filedialog.askopenfilename(parent=self.root, title="Open HWiNFO log",
-                                              filetypes=[("CSV logs", "*.csv"), ("All files", "*")])
+        selected = filedialog.askopenfilename(
+            parent=self.root, title="Open HWiNFO log", filetypes=[("CSV logs", "*.csv"), ("All files", "*")]
+        )
         if selected:
             self.path.set(selected)
             self.start()
@@ -185,8 +197,9 @@ class Desktop:
             return
         fmt = self.format.get()
         ext = {"Text": ".txt", "Markdown": ".md", "JSON": ".json"}[fmt]
-        target = filedialog.asksaveasfilename(parent=self.root, title="Save a new report",
-                                              defaultextension=ext, initialfile="sensorcheck" + ext)
+        target = filedialog.asksaveasfilename(
+            parent=self.root, title="Save a new report", defaultextension=ext, initialfile="sensorcheck" + ext
+        )
         if target:
             try:
                 save_report(self.report, target, fmt)
